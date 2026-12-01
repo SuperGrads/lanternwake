@@ -8,6 +8,7 @@ import { cargoCount } from './voyage.js';
 import { pointOfSailName, windKnots } from './wind.js';
 import { PORT, STARBOARD } from './cannons.js';
 import { CANNON } from './config.js';
+import { drawChartStar } from './commissionArt.js';
 
 const SERIF = 'Georgia, "Palatino Linotype", "Times New Roman", serif';
 const SANS = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -178,7 +179,7 @@ export function drawLookout(ctx, v, cx, y, time) {
     const bb = bearingFromBow(p, r);
     if (Math.abs(bb) > span / 2) continue;
     const sx = cx + (bb / (span / 2)) * (w / 2);
-    const s = clamp(900 / d, 0.35, 2.2) * (r.kind === 'galleon' ? 1.3 : r.kind === 'brig' ? 1.1 : 0.9);
+    const s = clamp(900 / d, 0.35, 2.2) * (r.kind === 'flagship' ? 1.5 : r.kind === 'galleon' ? 1.3 : r.kind === 'brig' ? 1.1 : 0.9);
     drawHorizonSail(ctx, sx, horizon, s, r, time);
     ctx.font = `bold 11px ${SANS}`;
     ctx.fillStyle = '#fff1d6';
@@ -225,7 +226,7 @@ function drawHorizonSail(ctx, x, horizon, s, r, time) {
     const mx = (i - (masts - 1) / 2) * 9 * s;
     ctx.fillStyle = '#20150f';
     ctx.fillRect(mx - 0.8, -h, 1.6, h);
-    ctx.fillStyle = r.kind === 'galleon' ? '#8d2a3a' : COLORS.enemySail;
+    ctx.fillStyle = r.kind === 'flagship' ? '#2f2a30' : r.kind === 'galleon' ? '#8d2a3a' : COLORS.enemySail;
     ctx.beginPath();
     ctx.moveTo(mx - 6 * s, -h * 0.9);
     ctx.quadraticCurveTo(mx + 2 * s, -h * 0.55, mx - 6 * s, -h * 0.2);
@@ -272,10 +273,11 @@ export function drawChart(ctx, v, x, y, size) {
       ctx.stroke();
     }
   }
+  drawChartStar(ctx, v, x, y, size, SEA.size);
   for (const r of v.raiders) {
-    ctx.fillStyle = COLORS.bad;
+    ctx.fillStyle = r.kind === 'flagship' ? '#1d1414' : COLORS.bad;
     ctx.beginPath();
-    ctx.arc(x + r.x * k, y + r.y * k, 3.5, 0, TAU);
+    ctx.arc(x + r.x * k, y + r.y * k, r.kind === 'flagship' ? 5 : 3.5, 0, TAU);
     ctx.fill();
   }
   const p = v.player;

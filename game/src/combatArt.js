@@ -10,7 +10,7 @@ const SERIF = 'Georgia, "Palatino Linotype", "Times New Roman", serif';
  * The Lantern's two firing arcs on the water. `aimSide` is the side the captain is aiming;
  * `reloadMax` scales the sweep that shows each side filling as the guns are run out again.
  */
-export function drawPlayerArcs(ctx, ship, aimSide, reloadMax, targets, time) {
+export function drawPlayerArcs(ctx, ship, aimSide, reloadMax, targets, time, labels = true) {
   for (const side of [PORT, STARBOARD]) {
     const aimed = side === aimSide;
     const ready = ship.reload[side] <= 0;
@@ -65,8 +65,10 @@ export function drawPlayerArcs(ctx, ship, aimSide, reloadMax, targets, time) {
       ctx.stroke();
     }
     ctx.setLineDash([]);
-    // Side label on the water.
+    // Side label on the water, left off when a raider sits in the arc (its brackets say enough).
+    const busy = targets.some((t) => Math.abs(Math.atan2(Math.sin(Math.atan2(t.y - ship.y, t.x - ship.x) - a), Math.cos(Math.atan2(t.y - ship.y, t.x - ship.x) - a))) < h + 0.25);
     ctx.save();
+    if (busy || !labels) ctx.globalAlpha = 0;
     ctx.translate(Math.cos(a) * (outer + 26), Math.sin(a) * (outer + 26));
     ctx.font = `bold 15px ${SERIF}`;
     ctx.textAlign = 'center';

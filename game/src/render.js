@@ -8,6 +8,7 @@ import { drawChart, drawGunBoards, drawHelm, drawLedger, drawLog, drawLookout, d
 import { inArc, PORT, STARBOARD } from './cannons.js';
 import { nearestIsland } from './islands.js';
 import { dist } from './geometry.js';
+import { drawBanner, drawDigParty, drawOrders, drawRaiderBars, drawTargetArrow, drawTargetMark } from './commissionArt.js';
 
 /** Camera for a canvas of w by h: centred a little ahead of the Lantern's bow. */
 export function cameraFor(v, w, h) {
@@ -42,6 +43,8 @@ export function drawFrame(ctx, w, h, v, opts) {
   drawWake(ctx, v.player);
   drawFlotsam(ctx, v.flotsam, time);
   drawIslands(ctx, v.islands, view, time, z);
+  if (opts.hud && !v.lost) drawTargetMark(ctx, v, time);
+  drawDigParty(ctx, v, time);
 
   const p = v.player;
   const targets = [];
@@ -52,26 +55,29 @@ export function drawFrame(ctx, w, h, v, opts) {
     }
     if (inArc(p, PORT, r.x, r.y) || inArc(p, STARBOARD, r.x, r.y)) targets.push(r);
   }
-  if (opts.hud && !v.lost) drawPlayerArcs(ctx, p, opts.aimSide, CANNON.reload, targets, time);
+  if (opts.hud && !v.lost) drawPlayerArcs(ctx, p, opts.aimSide, CANNON.reload, targets, time, !v.dig);
   for (const r of v.raiders) drawShip(ctx, r, LOOKS[r.kind], v.wind, time);
   drawShip(ctx, p, { ...LOOKS.lantern, guns: v.guns }, v.wind, time);
+  if (opts.hud) drawRaiderBars(ctx, v);
   drawBalls(ctx, v.balls);
   drawEffects(ctx, v.effects);
   drawEdgeFog(ctx, view, time);
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  // Night vignette and a lantern-warm centre.
+  // Dusk vignette and a lantern-warm centre.
   const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.72);
   vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  vg.addColorStop(1, 'rgba(2, 10, 16, 0.55)');
+  vg.addColorStop(1, 'rgba(2, 10, 16, 0.38)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, w, h);
   if (!opts.hud) return;
 
   drawChartLabels(ctx, view, toScreen, w, h);
   drawOffscreenMarkers(ctx, v, toScreen, w, h);
+  if (!v.lost) drawTargetArrow(ctx, v, toScreen, w, h);
   drawPlaque(ctx, v, 16, 16, watersName(v));
   drawLedger(ctx, v, 16, 86);
+  if (h >= 640) drawOrders(ctx, v, w - 248, 250);
   drawHelm(ctx, v, 16, h - 166);
   drawLookout(ctx, v, w / 2, 18, time);
   drawChart(ctx, v, w - 206, 18, 190);
@@ -79,6 +85,7 @@ export function drawFrame(ctx, w, h, v, opts) {
   drawLog(ctx, v, w - logW - 16, h - 26 - Math.min(4, v.log.length) * 19 - 30, logW);
   drawGunBoards(ctx, v, w / 2, h - 78, opts.aimSide);
   drawPrompt(ctx, v.prompt, w / 2, h - 128, v.dig ? v.dig.t / 2.4 : 0);
+  drawBanner(ctx, v, w);
 }
 
 /** Chevrons at the screen edge pointing to raiders beyond the view. */

@@ -1,4 +1,4 @@
-// Drawing the sea as an old chart come alive: night-blue water with a rolling swell, the chart's
+// Drawing the sea as an old chart come alive: dusk-teal water with a rolling swell, the chart's
 // graticule and rhumb lines, shoals and reefs around hand-inked islands, and fog at the chart's edge.
 import { COLORS, SEA } from './config.js';
 import { TAU } from './geometry.js';
@@ -16,9 +16,9 @@ const ROSES = [
 export function drawWater(ctx, view, time, wind) {
   const { left, top, right, bottom } = view;
   const g = ctx.createLinearGradient(left, top, right, bottom);
-  g.addColorStop(0, '#0f3a4a');
+  g.addColorStop(0, '#1a6273');
   g.addColorStop(0.5, COLORS.deep);
-  g.addColorStop(1, '#0a2a38');
+  g.addColorStop(1, '#124d5e');
   ctx.fillStyle = g;
   ctx.fillRect(left - 10, top - 10, right - left + 20, bottom - top + 20);
 

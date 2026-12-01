@@ -237,4 +237,5 @@ export const LOOKS = {
   cutter: { sail: '#c4523b', sailDark: COLORS.enemySailDark, hull: COLORS.enemyHull, deck: '#6f5a4a', cabin: '#2a1d18', pennant: '#1e1414', emblem: 'skull', guns: 2 },
   brig: { sail: COLORS.enemySail, sailDark: COLORS.enemySailDark, hull: COLORS.enemyHull, deck: '#6f5a4a', cabin: '#2a1d18', pennant: '#1e1414', emblem: 'skull', guns: 3 },
   galleon: { sail: '#8d2a3a', sailDark: '#521522', hull: '#2b1e1e', deck: '#5d4a3e', cabin: '#c9a25c', pennant: '#c9a25c', emblem: 'skull', guns: 5 },
+  flagship: { sail: '#2f2a30', sailDark: '#141114', hull: '#1d1414', deck: '#5a4536', cabin: '#d4a64a', pennant: '#e2574a', emblem: 'skull', guns: 6 },
 };

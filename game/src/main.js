@@ -8,7 +8,7 @@ import { buy, canDock, createVoyage, EVENT, say, sellCargo, stepVoyage } from '.
 import { PORT, STARBOARD } from './cannons.js';
 import { cameraFor, drawFrame } from './render.js';
 import { drawQuay, drawTitle, drawWreck } from './screens.js';
-import { setMuted, sfxBell, sfxCannon, sfxCoin, sfxDig, sfxHit, sfxSink, sfxSplash, startAudio } from './audio.js';
+import { setMuted, sfxBell, sfxCannon, sfxCoin, sfxDig, sfxFanfare, sfxHit, sfxSink, sfxSplash, startAudio } from './audio.js';
 import { stageShot } from './shots.js';
 
 const canvas = document.getElementById('sea');
@@ -25,18 +25,19 @@ window.addEventListener('resize', fit);
 
 if (params.has('shot')) {
   const scene = stageShot(params.get('shot'), Number(params.get('seed') ?? 7));
-  drawScene(scene.voyage, scene.screen, scene.time, scene.aimSide, scene.rows);
+  drawScene(scene.voyage, scene.screen, scene.time, scene.aimSide, scene.cam);
   window.__shotReady = true;
 } else {
   runGame();
 }
 
-function drawScene(v, screen, time, aimSide) {
+function drawScene(v, screen, time, aimSide, shotCam) {
   const w = canvas.width;
   const h = canvas.height;
   // The title frames the Lantern large, low on the left, under the card.
   const zoom = Math.min(w / 1280, h / 800) * 2.1;
-  const cam = screen === 'title' ? { x: v.player.x + (w * 0.24) / zoom, y: v.player.y - (h * 0.17) / zoom, zoom } : undefined;
+  const scale = Math.min(w / 1280, h / 800);
+  const cam = screen === 'title' ? { x: v.player.x + (w * 0.24) / zoom, y: v.player.y - (h * 0.17) / zoom, zoom } : shotCam && { ...shotCam, zoom: shotCam.zoom * scale };
   drawFrame(ctx, w, h, v, { time, aimSide, cam, hud: screen === 'sea' || screen === 'quay' || screen === 'wreck' });
   if (screen === 'title') drawTitle(ctx, w, h, time, readBest());
   if (screen === 'quay') return drawQuay(ctx, v, w, h, time);
@@ -79,6 +80,13 @@ function runGame() {
     status.textContent = 'The Lantern weighs anchor.';
   };
 
+  // Selling may finish a cargo commission: then the fanfare plays over the coins.
+  const sold = () => {
+    const before = v.commissionIndex;
+    if (sellCargo(v) > 0) sfxCoin();
+    if (v.commissionIndex > before) sfxFanfare();
+  };
+
   const mouseWorld = () => {
     const cam = cameraFor(v, canvas.width, canvas.height);
     return [(input.mouse.x - canvas.width / 2) / cam.zoom + cam.x, (input.mouse.y - canvas.height / 2) / cam.zoom + cam.y];
@@ -106,7 +114,7 @@ function runGame() {
       }
       if (screen === 'quay') {
         if (k === 'Escape' || k === 'p') screen = 'sea';
-        else if (k === 's') sellCargo(v) > 0 && sfxCoin();
+        else if (k === 's') sold();
         else {
           const row = quayRows.find((r) => r.key === k);
           if (row && buy(v, row.id)) sfxCoin();
@@ -128,7 +136,7 @@ function runGame() {
       if (screen === 'title' || screen === 'wreck') begin();
       else if (screen === 'quay') {
         const row = quayRows.find((r) => c.x >= r.x && c.x <= r.x + r.w && c.y >= r.y && c.y <= r.y + r.h);
-        if (row?.id === 'sell') sellCargo(v) > 0 && sfxCoin();
+        if (row?.id === 'sell') sold();
         else if (row && buy(v, row.id)) sfxCoin();
       } else {
         const [mx, my] = mouseWorld();
@@ -185,7 +193,8 @@ function runGame() {
     if (e & EVENT.SAIL_HO) sfxBell();
     if (e & (EVENT.SINK | EVENT.LOST)) sfxSink();
     if (e & EVENT.DIG) sfxDig();
-    if (e & (EVENT.SAIL_HO | EVENT.SINK | EVENT.LOST)) status.textContent = v.log[0]?.text ?? '';
+    if (e & EVENT.COMMISSION) sfxFanfare();
+    if (e & (EVENT.SAIL_HO | EVENT.SINK | EVENT.LOST | EVENT.COMMISSION)) status.textContent = v.log[0]?.text ?? '';
   };
 
   requestAnimationFrame(frame);

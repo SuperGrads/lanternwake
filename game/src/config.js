@@ -7,10 +7,10 @@ export const SEA = { size: 7200, gridStep: 450, edgeFog: 520 };
 /** Fixed simulation step, seconds. */
 export const STEP = 1 / 60;
 
-/** The palette: a night-blue sea on an old chart, warm lantern light, rust-red raiders. */
+/** The palette: a dusk-teal sea on an old chart, warm lantern light, rust-red raiders. */
 export const COLORS = {
-  deep: '#0d3442',
-  shallow: '#1d6a72',
+  deep: '#165a6b',
+  shallow: '#2a8689',
   swell: 'rgba(170, 225, 220, 0.22)',
   foam: 'rgba(238, 248, 240, 0.85)',
   grid: 'rgba(233, 214, 166, 0.16)',
@@ -66,6 +66,8 @@ export const ENEMY_CLASSES = {
   cutter: { name: 'Ashen cutter', length: 72, beam: 23, masts: 1, maxSpeed: 215, turnRate: 1.9, hull: 45, guns: 2, reload: 3.6, range: 320, bounty: 40, cargo: 2 },
   brig: { name: 'Ashen brig', length: 100, beam: 33, masts: 2, maxSpeed: 190, turnRate: 1.25, hull: 85, guns: 3, reload: 4.2, range: 350, bounty: 90, cargo: 4 },
   galleon: { name: 'Cinder galleon', length: 136, beam: 44, masts: 3, maxSpeed: 150, turnRate: 0.8, hull: 170, guns: 5, reload: 5.2, range: 380, bounty: 220, cargo: 7 },
+  // The flagship, raised only by the last commission: the Ashen Fleet's admiral under black canvas.
+  flagship: { name: 'The Cinder Queen', length: 160, beam: 52, masts: 3, maxSpeed: 165, turnRate: 0.85, hull: 300, guns: 6, reload: 4.4, range: 400, bounty: 400, cargo: 8 },
 };
 
 /** Broadsides: how far a ball flies, how wide each side's arc is, how hard it hits. */

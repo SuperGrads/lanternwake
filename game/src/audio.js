@@ -1,5 +1,5 @@
 // All of Lanternwake's sound, made live with WebAudio (no sound files): the surf, cannon thunder,
-// splashes, splintering hits, coins, the lookout's bell, and a slow fiddle-and-drone shanty of the
+// splashes, splintering hits, coins, the lookout's bell, a commission's fanfare, and a slow fiddle-and-drone shanty of the
 // game's own. Starts on the first key or click, as browsers require.
 
 let ac = null;
@@ -118,6 +118,15 @@ export function sfxBell() {
   if (!ac) return;
   for (const [f, w] of [[880, 0], [1320, 0.01], [2210, 0.02]]) tone('sine', f, 1.4, 0.12, w);
   for (const [f, w] of [[880, 0.45], [1320, 0.46]]) tone('sine', f, 1.2, 0.1, w);
+}
+
+/** A commission completed: a rising four-note brass-like flourish. */
+export function sfxFanfare() {
+  if (!ac) return;
+  [[392, 0], [523, 0.14], [659, 0.28], [784, 0.42]].forEach(([f, w], i) => {
+    tone('triangle', f, i === 3 ? 0.9 : 0.22, 0.16, w);
+    tone('sawtooth', f / 2, i === 3 ? 0.9 : 0.22, 0.04, w);
+  });
 }
 
 export function sfxSink() {

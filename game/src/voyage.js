@@ -1,5 +1,6 @@
 // The rules of a voyage: the Lantern's crew, shot, gold and hold; raiders gathering over the
-// horizon; plunder floating from sunk hulls; buried caches; and the quay at Lantern Haven.
+// horizon; plunder floating from sunk hulls; buried caches; the quay at Lantern Haven; and the
+// Admiralty's commissions, the last of which raises the flagship Cinder Queen.
 import { CANNON, ENEMY_CLASSES, GOODS, PLAYER_SHIP, SEA, SPAWN, STEP, UPGRADES } from './config.js';
 import { dist } from './geometry.js';
 import { createRng } from './rng.js';
@@ -8,9 +9,10 @@ import { createIslands, nearestIsland, treasureSpot } from './islands.js';
 import { createShip, isSunk, loadFactor, stepShip } from './ship.js';
 import { fireBroadside, PORT, stepBalls, stepEffects, stepReload } from './cannons.js';
 import { nextRaiderKind, spawnRaider, steerRaider } from './raiders.js';
+import { activeCommission, checkSurvey, createCommissions, creditCommission } from './commissions.js';
 
 /** Bits `stepVoyage` returns, so the sound and the log know what happened this step. */
-export const EVENT = { FIRE: 1, HIT_THEM: 2, HIT_US: 4, SPLASH: 8, COIN: 16, SINK: 32, SAIL_HO: 64, DIG: 128, LOST: 256, GROUND: 512 };
+export const EVENT = { FIRE: 1, HIT_THEM: 2, HIT_US: 4, SPLASH: 8, COIN: 16, SINK: 32, SAIL_HO: 64, DIG: 128, LOST: 256, GROUND: 512, COMMISSION: 1024 };
 
 const DIG_TIME = 2.4;
 const DOCK_RANGE = 190;
@@ -34,6 +36,7 @@ export function createVoyage(seed) {
     log: [{ text: 'The Lantern weighs anchor off Lantern Haven.', age: 0 }],
     spawnClock: SPAWN.first, sunk: 0, plunder: 0,
     dig: null, prompt: '', lost: false, sightings: new Set(),
+    commissions: createCommissions(islands), commissionIndex: 0, banner: null, queenRaised: false,
   };
 }
 
@@ -111,6 +114,7 @@ export function stepVoyage(v, input) {
         events |= EVENT.SINK;
         say(v, `${ship.build.name} strikes her colours and founders!`);
         dropPlunder(v, ship);
+        events |= completed(v, creditCommission(v, 'sink', ship.kind));
       }
     }
   });
@@ -135,6 +139,7 @@ export function stepVoyage(v, input) {
 
   events |= collectFlotsam(v);
   events |= workShore(v, input.act);
+  events |= stepCommissions(v);
 
   for (const l of v.log) l.age += dt;
   if (p.hull <= 0 && !v.lost) {
@@ -207,6 +212,7 @@ function workShore(v, act) {
             say(v, `X marks it! ${island.treasure.gold} gold dug up on ${island.name}.`);
             v.dig = null;
             events |= EVENT.DIG | EVENT.COIN;
+            events |= completed(v, creditCommission(v, 'dig', island));
           }
         } else v.dig = null;
       } else v.prompt = `A cache is marked on ${island.name}: shorten sail to dig`;
@@ -236,14 +242,53 @@ export function canDock(v) {
 /** Sell every crate in the hold at the quay. */
 export function sellCargo(v) {
   let total = 0;
+  let crates = 0;
   for (const k of Object.keys(GOODS)) {
     total += v.cargo[k] * GOODS[k].price;
+    crates += v.cargo[k];
     v.cargo[k] = 0;
   }
   v.gold += total;
   v.plunder += total;
   if (total > 0) say(v, `Sold the hold for ${total} gold.`);
+  if (crates > 0) completed(v, creditCommission(v, 'sell', crates));
   return total;
+}
+
+/** Log a finished commission and say what it paid; returns the COMMISSION bit when one finished. */
+function completed(v, c) {
+  if (!c) return 0;
+  say(v, `Commission complete: ${c.title}! +${c.reward} gold.`);
+  const next = activeCommission(v);
+  if (next) say(v, `New orders: ${next.title}.`);
+  else say(v, 'The Ember Reach is free. Sail on, Admiral.');
+  return EVENT.COMMISSION;
+}
+
+/**
+ * Each step: chart a surveyed island, raise the flagship once her commission is active, and age
+ * the completion banner.
+ */
+function stepCommissions(v) {
+  let events = 0;
+  if (v.banner) {
+    v.banner.age += STEP;
+    if (v.banner.age > 5) v.banner = null;
+  }
+  if (v.lost) return 0;
+  const surveyed = checkSurvey(v);
+  if (surveyed) events |= completed(v, creditCommission(v, 'visit', surveyed));
+  const c = activeCommission(v);
+  if (c?.kind === 'flagship' && !v.queenRaised) {
+    const queen = spawnRaider('flagship', v.player, v.islands, v.rng);
+    if (queen) {
+      v.queenRaised = true;
+      v.raiders.push(queen);
+      say(v, 'Sail ho! Black canvas: the Cinder Queen herself is hunting us.');
+      events |= EVENT.SAIL_HO;
+    }
+  }
+  return events;
 }
 
 /** Quay services beyond the refits: repairs and fresh shot. */
